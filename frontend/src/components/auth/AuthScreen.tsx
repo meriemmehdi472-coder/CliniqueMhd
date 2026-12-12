@@ -8,33 +8,24 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
-  const [mode, setMode] = useState<Mode>('login');
+  const [linkState] = useState(readAuthLink);
+  const [mode, setMode] = useState<Mode>(linkState.resetToken ? 'reset' : 'login');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [emailToken, setEmailToken] = useState('');
-  const [resetToken, setResetToken] = useState('');
+  const [busy, setBusy] = useState(Boolean(linkState.emailToken));
+  const resetToken = linkState.resetToken;
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const verification = url.searchParams.get('verify_email');
-    const reset = url.searchParams.get('reset_password');
-    if (verification) {
-      setEmailToken(verification);
-      setBusy(true);
-      verifyEmail(verification)
+    if (linkState.emailToken) {
+      clearAuthLinkParams();
+      verifyEmail(linkState.emailToken)
         .then(() => { setNotice('Adresse e-mail confirmée. Tu peux te connecter.'); setMode('login'); })
         .catch((cause) => setError(cause instanceof Error ? cause.message : 'Le lien de confirmation est invalide.'))
         .finally(() => setBusy(false));
-      url.searchParams.delete('verify_email');
-      window.history.replaceState({}, '', url);
-    } else if (reset) {
-      setResetToken(reset);
-      setMode('reset');
-      url.searchParams.delete('reset_password');
-      window.history.replaceState({}, '', url);
+    } else if (linkState.resetToken) {
+      clearAuthLinkParams();
     }
-  }, []);
+  }, [linkState]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,6 +109,21 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       </form>
     </main>
   );
+}
+
+function readAuthLink() {
+  const url = new URL(window.location.href);
+  return {
+    emailToken: url.searchParams.get('verify_email') || '',
+    resetToken: url.searchParams.get('reset_password') || '',
+  };
+}
+
+function clearAuthLinkParams() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('verify_email');
+  url.searchParams.delete('reset_password');
+  window.history.replaceState({}, '', url);
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

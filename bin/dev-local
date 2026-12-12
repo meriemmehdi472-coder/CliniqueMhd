@@ -5,6 +5,20 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "🚀 Démarrage de l'environnement de développement local CliniqueMhd..."
 
+# Nettoyage du PID Rails s'il ne correspond plus à un serveur Rails actif.
+PID_FILE="$ROOT_DIR/backend/tmp/pids/server.pid"
+if [ -f "$PID_FILE" ]; then
+  SERVER_PID="$(cat "$PID_FILE")"
+  if [[ "$SERVER_PID" =~ ^[0-9]+$ ]] && kill -0 "$SERVER_PID" 2>/dev/null; then
+    if ps -p "$SERVER_PID" -o args= | grep -Eq '[r]ails (s|server)'; then
+      echo "❌ Rails tourne déjà (PID $SERVER_PID). Arrête-le avant de relancer bin/dev-local."
+      exit 1
+    fi
+  fi
+  echo "🧹 Suppression du PID Rails périmé..."
+  rm -f "$PID_FILE"
+fi
+
 # Démarrage du backend (Rails)
 echo "📦 Démarrage du Backend (Rails sur le port 3000)..."
 cd "$ROOT_DIR/backend"
