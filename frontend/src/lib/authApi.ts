@@ -7,28 +7,57 @@ async function csrfToken() {
   return data.csrf_token;
 }
 
-export async function authenticate(mode: 'login' | 'register', payload: Record<string, FormDataEntryValue>) {
+type ApiResponse = { error?: string; errors?: string[]; user?: AuthUser; verification_required?: boolean };
+
+async function readError(response: Response): Promise<ApiResponse> {
+  const data = await response.json().catch(() => ({})) as ApiResponse;
+  if (!response.ok) throw new Error(data.error || data.errors?.join(', ') || 'Une erreur est survenue.');
+  return data;
+}
+
+async function postJson(path: string, payload: Record<string, string>, method = 'POST') {
   const token = await csrfToken();
-  const response = await fetch(mode === 'register' ? '/api/users' : '/api/session', {
-    method: 'POST',
+  const response = await fetch(path, {
+    method,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
     body: JSON.stringify(payload),
   });
-  const data = await response.json() as { user?: AuthUser; error?: string; errors?: string[] };
-  if (!response.ok || !data.user) {
-    throw new Error(data.error || data.errors?.join(', ') || 'Une erreur est survenue.');
-  }
-  await verifyDashboardRole(data.user.role);
-  return data.user;
+  return { response, data: await readError(response) };
+}
+
+export async function authenticate(mode: 'login' | 'register', payload: Record<string, FormDataEntryValue>): Promise<AuthUser | null> {
+  const { response, data } = await postJson(mode === 'register' ? '/api/users' : '/api/session', Object.fromEntries(
+    Object.entries(payload).map(([key, value]) => [key, String(value)]),
+  ));
+  if (mode === 'register' && response.status === 202 && data.verification_required) return null;
+  if (!data.user) throw new Error('La réponse du serveur est incomplète.');
+  const user = data.user as AuthUser;
+  await verifyDashboardRole(user.role);
+  return user;
 }
 
 async function verifyDashboardRole(role: string) {
   const response = await fetch(`/api/dashboard/${encodeURIComponent(role)}`, { credentials: 'include' });
   if (response.ok) return;
-
   const data = await response.json().catch(() => ({})) as { error?: string };
   throw new Error(data.error || 'Vous n’avez pas accès à cet espace.');
+}
+
+export async function requestPasswordReset(email: string) {
+  await postJson('/api/password_resets', { email });
+}
+
+export async function resetPassword(token: string, password: string, password_confirmation: string) {
+  await postJson('/api/password_resets', { token, password, password_confirmation }, 'PATCH');
+}
+
+export async function verifyEmail(token: string) {
+  await postJson('/api/email_verifications', { token });
+}
+
+export async function resendVerification(email: string) {
+  await postJson('/api/email_verifications/resend', { email });
 }
 
 export async function endSession() {

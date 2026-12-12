@@ -1,2 +1,3 @@
 .env
-/.codex/Agent.md
+.neon
+node_modules/

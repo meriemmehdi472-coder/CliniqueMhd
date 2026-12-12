@@ -18,3 +18,4 @@ test:
 production:
   <<: *default
   database: <%= ENV.fetch("DATABASE_NAME", "clinique_mhd_production") %>
+  port: <%= ENV.fetch("DATABASE_PORT", "5432") %>
