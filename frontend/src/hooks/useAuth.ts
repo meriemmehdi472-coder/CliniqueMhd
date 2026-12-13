@@ -17,7 +17,8 @@ export function useAuth() {
 
   const authenticate = useCallback(async (mode: 'login' | 'register', payload: Record<string, FormDataEntryValue>) => {
     const authenticatedUser = await authenticateRequest(mode, payload);
-    setUser(authenticatedUser);
+    if (authenticatedUser) setUser(authenticatedUser);
+    return authenticatedUser;
   }, []);
 
   const logout = useCallback(async () => {

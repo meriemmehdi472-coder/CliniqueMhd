@@ -1,0 +1,15 @@
+class AddAuthenticationTokensToUsers < ActiveRecord::Migration[7.1]
+  def change
+    add_column :users, :email_verification_required, :boolean, null: false, default: false
+    add_column :users, :email_verified_at, :datetime
+    add_column :users, :email_verification_token_digest, :string
+    add_column :users, :email_verification_sent_at, :datetime
+    add_column :users, :password_reset_token_digest, :string
+    add_column :users, :password_reset_sent_at, :datetime
+
+    add_index :users, :email_verification_token_digest,
+      unique: true, name: "index_users_on_email_verification_token_digest"
+    add_index :users, :password_reset_token_digest,
+      unique: true, name: "index_users_on_password_reset_token_digest"
+  end
+end

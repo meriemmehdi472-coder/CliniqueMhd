@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_13_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_12_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -101,8 +101,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_13_120000) do
     t.string "role", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "email_verification_required", default: false, null: false
+    t.datetime "email_verified_at"
+    t.string "email_verification_token_digest"
+    t.datetime "email_verification_sent_at"
+    t.string "password_reset_token_digest"
+    t.datetime "password_reset_sent_at"
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['patient'::character varying::text, 'medecin'::character varying::text, 'assistant'::character varying::text])", name: "users_role_must_be_valid"
+    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
+    t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
+    t.check_constraint "role::text = ANY (ARRAY['patient'::character varying, 'medecin'::character varying, 'assistant'::character varying]::text[])", name: "users_role_must_be_valid"
   end
 
   add_foreign_key "assistants", "specialties"
