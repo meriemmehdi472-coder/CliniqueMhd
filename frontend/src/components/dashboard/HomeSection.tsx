@@ -1,12 +1,11 @@
 import type { Appointment, DashboardSection, DocumentItem } from '../../types/clinic';
 
-export function HomeSection({ name, appointments, documents, onNavigate, onDeleteDocument, showToast }: {
+export function HomeSection({ name, appointments, documents, onNavigate, onDownloadDocument }: {
   name: string;
   appointments: Appointment[];
   documents: DocumentItem[];
   onNavigate: (section: DashboardSection) => void;
-  onDeleteDocument: (id: string) => void;
-  showToast: (message: string) => void;
+  onDownloadDocument: (id: string) => Promise<void>;
 }) {
   const activeAppointment = appointments
     .filter(item => item.status.toLowerCase() !== 'annulé' && new Date(`${item.date}T${item.time}`) > new Date())
@@ -40,8 +39,8 @@ export function HomeSection({ name, appointments, documents, onNavigate, onDelet
         <h2 className="mb-5 font-bold text-slate-900">Mes documents ({documents.length})</h2>
         <div className="hidden grid-cols-[2fr_1fr_auto] border-b border-slate-200 pb-3 text-xs font-semibold uppercase text-slate-500 sm:grid"><span>Document</span><span>Date</span><span>Action</span></div>
         {documents.length ? documents.map(document => <div key={document.id} className="grid gap-2 border-b border-slate-100 py-4 text-sm sm:grid-cols-[2fr_1fr_auto] sm:items-center">
-          <span className="font-medium text-slate-900">{document.title} <small className="text-slate-400">({document.size})</small></span><span className="text-slate-500">{document.date}</span>
-          <div className="flex gap-2"><button className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100" onClick={() => showToast(`Téléchargement de « ${document.title} »…`)}>Télécharger</button><button className="rounded-md bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100" onClick={() => onDeleteDocument(document.id)}>Supprimer</button></div>
+          <span className="font-medium text-slate-900">{document.title} <small className="text-slate-400">({document.type})</small></span><span className="text-slate-500">{document.date}</span>
+          <button className="w-fit rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100" onClick={() => void onDownloadDocument(document.id)}>Télécharger</button>
         </div>) : <p className="py-8 text-center text-sm text-slate-500">Aucun document enregistré.</p>}
       </section>
       <aside className="flex flex-col justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-800 p-7 text-white shadow-lg shadow-indigo-700/20">

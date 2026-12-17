@@ -18,7 +18,7 @@ export function PatientDashboard({ user, onLogout }: { user: AuthUser; onLogout:
 
   return <div className="min-h-screen bg-slate-50 md:flex">
     {message && <div role="status" aria-live="polite" className="fixed right-5 top-5 z-50 max-w-sm rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white shadow-xl">{message}</div>}
-    <Sidebar active={activeSection} onNavigate={setActiveSection} onLogout={() => {
+    <Sidebar active={activeSection} onNavigate={section => setActiveSection(section as DashboardSection)} onLogout={() => {
       void onLogout().catch(() => showToast('La déconnexion a échoué. Réessayez.'));
     }} />
     <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">
@@ -27,8 +27,7 @@ export function PatientDashboard({ user, onLogout }: { user: AuthUser; onLogout:
         appointments={dashboard.appointments}
         documents={dashboard.documents}
         onNavigate={setActiveSection}
-        onDeleteDocument={dashboard.deleteDocument}
-        showToast={showToast}
+        onDownloadDocument={dashboard.downloadDocument}
       />}
       {activeSection === 'rdv' && <AppointmentSection
         appointments={dashboard.appointments}
@@ -39,7 +38,7 @@ export function PatientDashboard({ user, onLogout }: { user: AuthUser; onLogout:
         onCancel={dashboard.cancelPatientAppointment}
         onBack={goHome}
       />}
-      {activeSection === 'document' && <DocumentSection onUpload={dashboard.addDocument} onBack={goHome} />}
+      {activeSection === 'document' && <DocumentSection role="patient" onBack={goHome} />}
       {activeSection === 'dossier' && <MedicalRecordSection
         bloodGroup={dashboard.bloodGroup} setBloodGroup={dashboard.setBloodGroup}
         allergies={dashboard.allergies} setAllergies={dashboard.setAllergies}

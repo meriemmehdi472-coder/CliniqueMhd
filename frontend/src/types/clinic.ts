@@ -30,5 +30,7 @@ export interface DocumentItem {
   title: string;
   type: string;
   date: string;
-  size: string;
+  size?: string;
+  filename?: string | null;
+  sharedWith?: string | null;
 }
