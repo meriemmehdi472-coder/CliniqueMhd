@@ -21,6 +21,16 @@ Rails.application.routes.draw do
     post "appointments", to: "appointments#create"
     patch "appointments/:id", to: "appointments#update"
     delete "appointments/:id", to: "appointments#destroy"
+    get "assistant/patients", to: "assistant#patients"
+    post "assistant/patients", to: "assistant#create_patient"
+    get "assistant/appointments", to: "assistant#appointments"
+    post "assistant/appointments", to: "assistant#create_appointment"
+    patch "assistant/appointments/:id/confirm", to: "assistant#confirm_appointment"
+    delete "assistant/appointments/:id", to: "assistant#cancel_appointment"
+    get "documents", to: "documents#index"
+    get "documents/patients", to: "documents#patients"
+    post "documents", to: "documents#create"
+    get "documents/:id/download", to: "documents#download"
   end
 
   # Defines the root path route ("/")

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Appointment, DocumentItem, Doctor } from '../types/clinic';
+import { downloadSharedDocument, fetchSharedDocuments, type SharedDocument } from '../lib/documentsApi';
 import {
   cancelAppointment,
   createAppointment,
@@ -14,6 +15,7 @@ export function usePatientDashboard(showToast: (message: string) => void) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [sharedDocuments, setSharedDocuments] = useState<SharedDocument[]>([]);
   const [bloodGroup, setBloodGroup] = useState('A+');
   const [allergies, setAllergies] = useState('Aucune signalée');
   const [emergencyContact, setEmergencyContact] = useState('');
@@ -23,13 +25,23 @@ export function usePatientDashboard(showToast: (message: string) => void) {
   useEffect(() => {
     async function load() {
       try {
-        const [loadedAppointments, loadedDoctors] = await Promise.all([
+        const [loadedAppointments, loadedDoctors, loadedDocuments] = await Promise.all([
           fetchAppointments(),
           fetchDoctors(),
+          fetchSharedDocuments(),
         ]);
 
         setAppointments(loadedAppointments);
         setDoctors(loadedDoctors);
+        setSharedDocuments(loadedDocuments);
+        setDocuments(loadedDocuments.map(document => ({
+          id: document.id,
+          title: document.title,
+          type: document.type,
+          date: document.date,
+          filename: document.filename,
+          sharedWith: document.shared_with,
+        })));
       } catch (error) {
         showToast(error instanceof Error ? error.message : 'Chargement impossible.');
       } finally {
@@ -75,20 +87,11 @@ export function usePatientDashboard(showToast: (message: string) => void) {
     }
   }
 
-  function addDocument(title: string, type: string) {
-    setDocuments(previous => [{
-      id: Date.now().toString(),
-      title,
-      type,
-      date: new Date().toLocaleDateString('fr-FR'),
-      size: '1,2 Mo',
-    }, ...previous]);
-    showToast('Document transmis.');
-  }
-
-  function deleteDocument(id: string) {
-    setDocuments(previous => previous.filter(document => document.id !== id));
-    showToast('Document supprimé.');
+  async function downloadDocument(id: string) {
+    const document = sharedDocuments.find(item => item.id === id);
+    if (!document) return;
+    try { await downloadSharedDocument(document); }
+    catch (error) { showToast(error instanceof Error ? error.message : 'Téléchargement impossible.'); }
   }
 
   function saveMedicalRecord() {
@@ -112,8 +115,7 @@ export function usePatientDashboard(showToast: (message: string) => void) {
     bookAppointment,
     rescheduleAppointment,
     cancelPatientAppointment,
-    addDocument,
-    deleteDocument,
+    downloadDocument,
     saveMedicalRecord,
   };
 }

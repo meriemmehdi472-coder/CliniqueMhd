@@ -1,7 +1,8 @@
 module Api
   class AppointmentsController < ApplicationController
     before_action :authenticate_user!
-    before_action :require_patient!
+    before_action :require_patient!, except: :doctors
+    before_action :require_patient_or_assistant!, only: :doctors
     before_action :set_appointment, only: %i[update destroy]
 
     rescue_from ActiveRecord::RecordNotFound do
@@ -36,11 +37,8 @@ module Api
       appointment = current_user.patient.rendez_vous.new(appointment_params)
       appointment.statut = "En attente"
 
-      unless valid_slot?(appointment)
-        return render json: {
-          error: "La date, l'heure ou le créneau choisi est invalide ou déjà réservé."
-        }, status: :unprocessable_entity
-      end
+      error = appointment_validation_error(appointment)
+      return render json: { error: error }, status: :unprocessable_entity if error
 
       if appointment.save
         render json: { appointment: appointment_json(appointment) }, status: :created
@@ -58,11 +56,8 @@ module Api
 
       @appointment.assign_attributes(appointment_params)
 
-      unless valid_slot?(@appointment)
-        return render json: {
-          error: "La date, l'heure ou le créneau choisi est invalide ou déjà réservé."
-        }, status: :unprocessable_entity
-      end
+      error = appointment_validation_error(@appointment)
+      return render json: { error: error }, status: :unprocessable_entity if error
 
       if @appointment.save
         render json: { appointment: appointment_json(@appointment) }, status: :ok
@@ -97,14 +92,22 @@ module Api
       render json: { error: "Accès réservé au patient." }, status: :forbidden
     end
 
+    def require_patient_or_assistant!
+      allowed = current_user&.role == "patient" ? current_user.patient.present? :
+        current_user&.role == "assistant" && current_user.assistant.present?
+      return if allowed
+
+      render json: { error: "Accès réservé au patient et au secrétariat." }, status: :forbidden
+    end
+
     def set_appointment
       @appointment = current_user.patient.rendez_vous.find(params[:id])
     end
 
-    def valid_slot?(appointment)
-      return false unless appointment.date.present? && appointment.heure_rdv.present?
-      return false unless future_slot?(appointment.date, appointment.heure_rdv)
-      return false unless Medecin.exists?(id_medecin: appointment.id_medecin)
+    def appointment_validation_error(appointment)
+      return "Choisissez une date et une heure." if appointment.date.blank? || appointment.heure_rdv.blank?
+      return "Choisissez une date et une heure dans le futur." unless future_slot?(appointment.date, appointment.heure_rdv)
+      return "Sélectionnez un médecin valide." unless Medecin.exists?(id_medecin: appointment.id_medecin)
 
       already_booked = RendezVous
                        .where(id_medecin: appointment.id_medecin,
@@ -114,7 +117,7 @@ module Api
 
       already_booked = already_booked.where.not(id_rdv: appointment.id_rdv) if appointment.persisted?
 
-      already_booked.none?
+      "Ce créneau est déjà réservé. Choisissez une autre date ou une autre heure." if already_booked.exists?
     end
 
     def manageable_appointment?(appointment)

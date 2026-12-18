@@ -1,7 +1,9 @@
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({
-  
+  buckets: {
+    "clinic-documents": { access: "private" },
+  },
   auth: false,
   // Branch policy: per-branch tuning
   branch: (branch) => {
