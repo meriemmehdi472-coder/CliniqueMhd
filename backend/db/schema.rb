@@ -10,9 +10,36 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_12_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
 
   create_table "assistants", primary_key: "id_assistant", force: :cascade do |t|
     t.string "nom", null: false
@@ -23,6 +50,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_12_120000) do
     t.bigint "specialty_id"
     t.index ["specialty_id"], name: "index_assistants_on_specialty_id", unique: true
     t.index ["user_id"], name: "index_assistants_on_user_id", unique: true
+  end
+
+  create_table "auth_rate_limits", force: :cascade do |t|
+    t.string "key_digest", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "window_started_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_auth_rate_limits_on_expires_at"
+    t.index ["key_digest"], name: "index_auth_rate_limits_on_key_digest", unique: true
   end
 
   create_table "diagnostics", primary_key: "id_diagnostic", force: :cascade do |t|
@@ -46,7 +84,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_12_120000) do
     t.text "type"
     t.string "chemin_fichier", null: false
     t.date "date_televersement", null: false
+    t.bigint "shared_with_medecin_id"
+    t.bigint "uploaded_by_user_id"
     t.index ["id_patient"], name: "index_documents_on_id_patient"
+    t.index ["shared_with_medecin_id"], name: "index_documents_on_shared_with_medecin_id"
+    t.index ["uploaded_by_user_id"], name: "index_documents_on_uploaded_by_user_id"
   end
 
   create_table "medecins", primary_key: "id_medecin", force: :cascade do |t|
@@ -107,17 +149,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_12_120000) do
     t.datetime "email_verification_sent_at"
     t.string "password_reset_token_digest"
     t.datetime "password_reset_sent_at"
+    t.integer "auth_version", default: 0, null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
     t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
     t.check_constraint "role::text = ANY (ARRAY['patient'::character varying, 'medecin'::character varying, 'assistant'::character varying]::text[])", name: "users_role_must_be_valid"
   end
 
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "assistants", "specialties"
   add_foreign_key "assistants", "users"
   add_foreign_key "diagnostics", "rendez_vous", column: "id_rdv", primary_key: "id_rdv"
   add_foreign_key "disponibilites", "medecins", column: "medcin_id", primary_key: "id_medecin"
+  add_foreign_key "documents", "medecins", column: "shared_with_medecin_id", primary_key: "id_medecin"
   add_foreign_key "documents", "patients", column: "id_patient", primary_key: "id_patient"
+  add_foreign_key "documents", "users", column: "uploaded_by_user_id"
   add_foreign_key "medecins", "assistants", column: "id_assistant", primary_key: "id_assistant"
   add_foreign_key "medecins", "specialties"
   add_foreign_key "medecins", "users"

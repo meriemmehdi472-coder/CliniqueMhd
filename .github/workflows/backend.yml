@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - v1.0.1_securite_auth
   pull_request:
     branches:
       - main
@@ -54,7 +55,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clinique_mhd_test
         run: bin/rails db:prepare
 
-      - name: Run tests
+      - name: Run password security specs
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clinique_mhd_test
+        run: bin/rails test test/models/user_test.rb
+
+      - name: Run full backend test suite
         env:
           RAILS_ENV: test
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clinique_mhd_test

@@ -15,6 +15,7 @@ class User < ApplicationRecord
   has_secure_password
 
   validates :password, length: { minimum: 12 }, if: -> { password.present? }
+  validate :password_meets_security_requirements, if: -> { password.present? }
   validates :email, :role, presence: true
   validates :email, uniqueness: { case_sensitive: false }
   validates :role, inclusion: { in: ROLES }
@@ -70,7 +71,8 @@ class User < ApplicationRecord
           password: password,
           password_confirmation: password_confirmation,
           password_reset_token_digest: nil,
-          password_reset_sent_at: nil
+          password_reset_sent_at: nil,
+          auth_version: auth_version + 1
         )
         reset = true
       end
@@ -79,6 +81,13 @@ class User < ApplicationRecord
   end
 
   private
+
+  def password_meets_security_requirements
+    errors.add(:password, "doit contenir au moins une majuscule") unless password.match?(/[[:upper:]]/)
+    errors.add(:password, "doit contenir au moins une minuscule") unless password.match?(/[[:lower:]]/)
+    errors.add(:password, "doit contenir au moins un chiffre") unless password.match?(/[[:digit:]]/)
+    errors.add(:password, "doit contenir au moins un caractère spécial") unless password.match?(/[^[:alnum:]\s]/)
+  end
 
   def token_digest(token)
     Digest::SHA256.hexdigest(token)

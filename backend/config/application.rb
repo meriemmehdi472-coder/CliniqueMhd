@@ -33,6 +33,7 @@ module Backend
       key: "_clinique_mhd_session",
       httponly: true,
       same_site: :lax,
-      secure: Rails.env.production?
+      secure: Rails.env.production?,
+      expire_after: 12.hours
   end
 end

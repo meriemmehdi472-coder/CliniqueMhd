@@ -1,5 +1,7 @@
 module Api
   class AuthController < ApplicationController
+    DUMMY_PASSWORD_DIGEST = BCrypt::Password.create("dummy-password-never-used-for-login").to_s
+
     skip_before_action :verify_authenticity_token, only: :csrf
 
     def csrf
@@ -7,6 +9,7 @@ module Api
     end
 
     def register
+      return unless enforce_auth_rate_limit!("register", limit: 5, period: 1.hour, ip_limit: 10)
       return email_unavailable unless AuthenticationMailer.delivery_configured?
 
       user = nil
@@ -43,8 +46,16 @@ module Api
     end
 
     def create
+      return unless enforce_auth_rate_limit!("login", limit: 8, period: 15.minutes, email: params[:email], ip_limit: 40)
+
       user = User.find_by(email: params[:email].to_s.strip.downcase)
-      unless user&.authenticate(params[:password].to_s)
+      password = params[:password].to_s
+      password_valid = if user
+        user.authenticate(password)
+      else
+        BCrypt::Password.new(DUMMY_PASSWORD_DIGEST) == password
+      end
+      unless user && password_valid
         return render json: { error: "Email ou mot de passe incorrect." }, status: :unauthorized
       end
 
@@ -54,6 +65,9 @@ module Api
 
       reset_session
       session[:user_id] = user.id
+      session[:auth_version] = user.auth_version
+      session[:authenticated_at] = Time.current.to_i
+      session[:last_seen_at] = Time.current.to_i
       render json: { user: user_json(user) }
     end
 
