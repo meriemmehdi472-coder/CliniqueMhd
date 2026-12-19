@@ -4,12 +4,13 @@ on:
   push:
     branches:
       - main
+      - v1.0.1_securite_auth
   workflow_dispatch:
 
 jobs:
   deploy-preprod:
     name: Deploy to Preprod
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1.0.1_securite_auth')
     runs-on: ubuntu-latest
     environment: Preprod
     steps:
@@ -19,7 +20,7 @@ jobs:
       - name: Setup Flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
 
-      - name: Deploy to Preprod (main branch)
+      - name: Deploy to Preprod
         run: flyctl deploy --config fly.rehearsal.toml --app preprod-cliniquemhd --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
