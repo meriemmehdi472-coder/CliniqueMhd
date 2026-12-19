@@ -70,7 +70,17 @@ Rails.application.configure do
   config.x.frontend_url = ENV.fetch("FRONTEND_URL", "https://cliniquemhd.fly.dev")
   config.action_mailer.raise_delivery_errors = true
 
-  if ENV["SMTP_ADDRESS"].present?
+  if ENV["MAILJET_API_KEY"].present? && ENV["MAILJET_SECRET_KEY"].present?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address: "in-v3.mailjet.com",
+      port: ENV.fetch("MAILJET_SMTP_PORT", "587").to_i,
+      user_name: ENV["MAILJET_API_KEY"],
+      password: ENV["MAILJET_SECRET_KEY"],
+      authentication: :plain,
+      enable_starttls_auto: true
+    }
+  elsif ENV["SMTP_ADDRESS"].present?
     config.action_mailer.delivery_method = :smtp
     config.action_mailer.smtp_settings = {
       address: ENV["SMTP_ADDRESS"],

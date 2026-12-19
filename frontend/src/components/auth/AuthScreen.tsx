@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { resendVerification, requestPasswordReset, resetPassword, verifyEmail } from '../../lib/authApi';
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset';
@@ -14,7 +15,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(Boolean(linkState.emailToken));
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
   const resetToken = linkState.resetToken;
+  const passwordRules = passwordRequirements(newPassword);
+  const passwordStrength = passwordRules.filter((rule) => rule.valid).length;
 
   useEffect(() => {
     if (linkState.emailToken) {
@@ -37,6 +43,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     const form = event.currentTarget;
     const payload = Object.fromEntries(new FormData(form).entries());
     try {
+      if ((mode === 'register' || mode === 'reset') && passwordRequirements(String(payload.password || '')).some((rule) => !rule.valid)) {
+        setError('Le mot de passe doit respecter les 5 critères de sécurité affichés.');
+        return;
+      }
       if (mode === 'login' || mode === 'register') {
         const user = await onAuthenticated(mode, payload);
         if (mode === 'register' && !user) {
@@ -110,11 +120,30 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         {(mode === 'login' || mode === 'register' || mode === 'forgot') &&
           <Field label="Email"><input name="email" type="email" autoComplete="email" required /></Field>}
         {(mode === 'login' || mode === 'register' || mode === 'reset') && <>
-          <Field label="Mot de passe"><input name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'login' ? 8 : 12} required /></Field>
-          {mode !== 'login' && <small className="-mt-3 text-slate-500">12 caractères minimum.</small>}
+          <Field label="Mot de passe">
+            <span className="relative block">
+              <input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'login' ? 8 : 12} required onInput={(event) => setNewPassword(event.currentTarget.value)} className="pr-24" />
+              <PasswordVisibilityButton visible={showPassword} onToggle={() => setShowPassword((visible) => !visible)} />
+            </span>
+          </Field>
+          {mode !== 'login' && <div className="-mt-2 space-y-2" aria-live="polite">
+            <div className="flex gap-1" aria-label={`Robustesse : ${passwordStrength} critères sur 5`}>
+              {passwordRules.map((rule, index) => <span key={rule.label} className={`h-1.5 flex-1 rounded-full ${index < passwordStrength ? (passwordStrength === 5 ? 'bg-emerald-500' : passwordStrength >= 3 ? 'bg-amber-400' : 'bg-rose-400') : 'bg-slate-200'}`} />)}
+            </div>
+            <ul className="grid grid-cols-1 gap-1 text-xs text-slate-500 sm:grid-cols-2">
+              {passwordRules.map((rule) => <li key={rule.label} className={rule.valid ? 'text-emerald-700' : ''}>
+                <span aria-hidden="true">{rule.valid ? '✓' : '○'}</span> {rule.label}
+              </li>)}
+            </ul>
+          </div>}
         </>}
         {(mode === 'register' || mode === 'reset') &&
-          <Field label="Confirmer le mot de passe"><input name="password_confirmation" type="password" autoComplete="new-password" minLength={12} required /></Field>}
+          <Field label="Confirmer le mot de passe">
+            <span className="relative block">
+              <input name="password_confirmation" type={showPasswordConfirmation ? 'text' : 'password'} autoComplete="new-password" minLength={12} required className="pr-24" />
+              <PasswordVisibilityButton visible={showPasswordConfirmation} onToggle={() => setShowPasswordConfirmation((visible) => !visible)} />
+            </span>
+          </Field>}
         {notice && <div role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div>}
         {error && <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
         <button disabled={busy} className="rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60">
@@ -133,6 +162,16 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       </form>
     </main>
   );
+}
+
+function passwordRequirements(password: string) {
+  return [
+    { label: '12 caractères minimum', valid: password.length >= 12 },
+    { label: 'Une lettre majuscule', valid: /[A-ZÀ-ÖØ-Þ]/.test(password) },
+    { label: 'Une lettre minuscule', valid: /[a-zà-öø-ÿ]/.test(password) },
+    { label: 'Un chiffre', valid: /[0-9]/.test(password) },
+    { label: 'Un caractère spécial', valid: /[^\p{L}\p{N}\s]/u.test(password) },
+  ];
 }
 
 function readAuthLink() {
@@ -155,4 +194,16 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     {label}
     <span className="[&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-300 [&_input]:px-3 [&_input]:py-2.5 [&_input]:font-normal [&_input]:outline-none focus-within:[&_input]:border-indigo-500 focus-within:[&_input]:ring-2 focus-within:[&_input]:ring-indigo-100">{children}</span>
   </label>;
+}
+
+function PasswordVisibilityButton({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
+  return <button
+    type="button"
+    onClick={onToggle}
+    aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+    aria-pressed={visible}
+    className="absolute inset-y-0 right-2 z-10 my-auto inline-flex h-8 items-center justify-center rounded-md border-0 bg-transparent px-2 text-indigo-700 shadow-none transition hover:bg-transparent hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+  >
+    {visible ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
+  </button>;
 }

@@ -1,6 +1,7 @@
 module Api
   class PasswordResetsController < ApplicationController
     def create
+      return unless enforce_auth_rate_limit!("password-reset-request", limit: 3, period: 1.hour, email: params[:email], ip_limit: 10)
       return email_unavailable unless AuthenticationMailer.delivery_configured?
 
       email = params[:email].to_s.strip.downcase
@@ -14,6 +15,8 @@ module Api
     end
 
     def update
+      return unless enforce_auth_rate_limit!("password-reset-complete", limit: 10, period: 1.hour)
+
       token = params[:token].to_s
       digest = Digest::SHA256.hexdigest(token) if token.present?
       user = User.find_by(password_reset_token_digest: digest) if digest

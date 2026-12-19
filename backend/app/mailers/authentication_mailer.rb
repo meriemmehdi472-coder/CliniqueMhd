@@ -2,7 +2,12 @@ class AuthenticationMailer < ApplicationMailer
   def self.delivery_configured?
     return true if Rails.env.development? || Rails.env.test?
 
-    ENV["SMTP_ADDRESS"].present? && ENV["MAILER_FROM"].present?
+    sender_configured = ENV["MAILER_FROM"].present?
+    mailjet_configured = ENV["MAILJET_API_KEY"].present? && ENV["MAILJET_SECRET_KEY"].present?
+    smtp_configured = ENV["SMTP_ADDRESS"].present? &&
+      ENV["SMTP_USERNAME"].present? && ENV["SMTP_PASSWORD"].present?
+
+    sender_configured && (mailjet_configured || smtp_configured)
   end
 
   def verify_email(user, token)

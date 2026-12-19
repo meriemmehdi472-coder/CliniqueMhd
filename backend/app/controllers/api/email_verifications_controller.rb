@@ -1,6 +1,8 @@
 module Api
   class EmailVerificationsController < ApplicationController
     def create
+      return unless enforce_auth_rate_limit!("email-verification", limit: 20, period: 1.hour)
+
       token = params[:token].to_s
       user = User.find_by(email_verification_token_digest: Digest::SHA256.hexdigest(token)) if token.present?
 
@@ -12,6 +14,7 @@ module Api
     end
 
     def resend
+      return unless enforce_auth_rate_limit!("email-verification-resend", limit: 3, period: 1.hour, email: params[:email], ip_limit: 10)
       return email_unavailable unless AuthenticationMailer.delivery_configured?
 
       email = params[:email].to_s.strip.downcase

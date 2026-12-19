@@ -33,12 +33,34 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Don't care if the mailer can't send.
-  config.action_mailer.raise_delivery_errors = false
-
   config.action_mailer.perform_caching = false
-  config.action_mailer.delivery_method = :file
-  config.action_mailer.file_settings = { location: Rails.root.join("tmp/mails") }
+  case ENV.fetch("LOCAL_MAIL_DELIVERY", "letter_opener")
+  when "smtp"
+    required_mail_settings = %w[SMTP_ADDRESS SMTP_USERNAME SMTP_PASSWORD MAILER_FROM]
+    missing_mail_settings = required_mail_settings.select { |setting| ENV[setting].blank? }
+    if missing_mail_settings.any?
+      raise "LOCAL_MAIL_DELIVERY=smtp requires: #{missing_mail_settings.join(', ')}"
+    end
+
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address: ENV["SMTP_ADDRESS"],
+      port: ENV.fetch("SMTP_PORT", "587").to_i,
+      user_name: ENV["SMTP_USERNAME"],
+      password: ENV["SMTP_PASSWORD"],
+      authentication: ENV.fetch("SMTP_AUTHENTICATION", "plain"),
+      enable_starttls_auto: ENV.fetch("SMTP_STARTTLS", "true") == "true"
+    }
+    config.action_mailer.raise_delivery_errors = true
+  when "letter_opener", "file"
+    config.action_mailer.delivery_method = :letter_opener_web
+    LetterOpenerWeb.configure do |letter_opener_config|
+      letter_opener_config.letters_location = Rails.root.join("tmp/letter_opener")
+    end
+    config.action_mailer.raise_delivery_errors = false
+  else
+    raise "LOCAL_MAIL_DELIVERY must be 'letter_opener' or 'smtp'"
+  end
   config.x.frontend_url = ENV.fetch("FRONTEND_URL", "http://localhost:5173")
 
   # Print deprecation notices to the Rails logger.

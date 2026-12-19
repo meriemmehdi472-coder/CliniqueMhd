@@ -2,12 +2,34 @@
 <html>
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <style>
-      /* Email styles need to be inline */
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
   </head>
 
-  <body>
-    <%= yield %>
+  <body style="margin:0; padding:0; background-color:#f1f5f4; color:#18312d; font-family:Arial, Helvetica, sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f4; padding:36px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px; background-color:#ffffff; border:1px solid #e1e9e6; border-radius:16px; overflow:hidden;">
+            <tr>
+              <td style="padding:26px 36px; background-color:#0f3d35; color:#ffffff;">
+                <p style="margin:0; font-size:12px; font-weight:bold; letter-spacing:1.6px; text-transform:uppercase; color:#b9ddd2;">Clinique MHD</p>
+                <p style="margin:8px 0 0; font-size:14px; color:#ffffff;">Votre espace de santé, en toute sécurité</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:36px;">
+                <%= yield %>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 36px; border-top:1px solid #e8eeec; color:#71817d; font-size:12px; line-height:1.6;">
+                <p style="margin:0;">Cet e-mail automatique concerne la sécurité de votre compte Clinique MHD.</p>
+                <p style="margin:8px 0 0;">Si vous avez besoin d’aide, contactez le secrétariat de la clinique.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
